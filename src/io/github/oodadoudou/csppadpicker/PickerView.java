@@ -66,13 +66,13 @@ final class PickerView extends LinearLayout {
         well.addView(waiting, -1, -1);
         addView(well);
 
-        String[] words = {say("明度", "Light"), say("彩度", "Chroma"), say("色相", "Hue"), say("混合", "Mix")};
+        String[] words = {say("明度", "Light"), say("饱和度", "Saturation"), say("色相", "Hue"), say("混合", "Mix")};
         for (int i = 0; i < 4; ++i) {
             rows[i] = new LinearLayout(c);
             rows[i].setGravity(Gravity.CENTER_VERTICAL);
             rows[i].setPadding(px(MARGIN), 0, px(MARGIN), 0);
             names[i] = text(words[i], 14);
-            rows[i].addView(names[i], px(chinese() ? 36 : 54), -2);
+            rows[i].addView(names[i], px(chinese() ? 48 : 72), -2);
             tracks[i] = new TrackView(c, i == 0);
             tracks[i].setContentDescription(words[i]);
             rows[i].addView(tracks[i], new LayoutParams(0, -1, 1));

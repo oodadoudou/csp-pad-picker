@@ -8,6 +8,11 @@
 </p>
 <p align="center"><a href="README.md">English</a> | 简体中文</p>
 
+<p align="center">
+  <img src="assets/readme/screenshots/picker-colour.webp" width="49%" alt="画布上的取色器，旁边是四种色相和四种明度的笔触">
+  <img src="assets/readme/screenshots/picker-grey.webp" width="49%" alt="同一张画布的灰度：四种色相几乎一样，四种明度依然分明">
+</p>
+
 > [!IMPORTANT]
 > 非官方应用，CELSYS 不提供支持。只在 Wacom MovinkPad 14（安卓 15）和 CLIP STUDIO PAINT 5.2.1 上测过。
 
@@ -16,7 +21,7 @@
 ### 功能
 
 - **取色器**：悬浮在画布上的小窗，列出同一明度的所有颜色，换色相不影响明暗。与 CSP 的颜色双向同步。
-- **展开**：有明度、彩度、色相滑条，还能混合两种颜色。
+- **展开**：有明度、饱和度、色相滑条，还能混合两种颜色。
 - **灰度**：点一下，画布变成黑白灰，方便看素描关系，再点一下变回彩色。面板保持彩色，画笔照常使用，不会改动画本身。
 - **中英双语**：跟随系统语言，也可以在安卓设置里单独指定。
 

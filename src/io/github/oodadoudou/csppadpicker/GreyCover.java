@@ -34,7 +34,8 @@ final class GreyCover {
     private TextureView picture;
     private int attempts;
     private Surface surface;
-    private boolean settled;
+    private boolean settled, begun, away;
+    private static CaptureService trusted;  // this sharing was found to be right before
     private boolean apart;  // our own windows are kept out of the shared picture
     private float[] undo = {1, 1, 1};
     private long frames, since;
@@ -53,11 +54,11 @@ final class GreyCover {
                 surface = new Surface(t);
                 apart = service.hideFromCapture();
                 if (CaptureService.live != null) share();
-                picture.postDelayed(GreyCover.this::check, SETTLE);
+                picture.postDelayed(GreyCover.this::begin, SETTLE);  // in case no picture comes
             }
             public void onSurfaceTextureSizeChanged(SurfaceTexture t, int w, int h) {}
             public boolean onSurfaceTextureDestroyed(SurfaceTexture t) { if (CaptureService.live != null) CaptureService.live.pause(); surface.release(); surface = null; return true; }
-            public void onSurfaceTextureUpdated(SurfaceTexture t) { count(t); }
+            public void onSurfaceTextureUpdated(SurfaceTexture t) { begin(); count(t); }
         });
         cover.addView(picture, place());
         cover.setAlpha(HIDDEN);
@@ -69,6 +70,7 @@ final class GreyCover {
     void move(Rect to) { canvas = to; picture.setLayoutParams(place()); windows.updateViewLayout(cover, window()); }
     // Clear instead of gone: a window that goes away loses its mark from Apart.
     void visible(boolean on) {
+        away = !on;
         cover.setAlpha(!on ? 0 : settled ? 1 : HIDDEN);
         if (CaptureService.live == null || surface == null) return;
         if (on) share(); else CaptureService.live.pause();
@@ -92,6 +94,22 @@ final class GreyCover {
         picture.setRenderEffect(RenderEffect.createRuntimeShaderEffect(grey, "content"));
     }
 
+    // With the first picture: shown at once if the correction is known, and compared in any case.
+    private void begin() {
+        if (begun || cover == null) return;
+        begun = true;
+        float[] saved = service.savedUndo();
+        if (saved != null && (apart || trusted != null && trusted == CaptureService.live) && !dark()) { undo = saved; reveal(); }
+        check();
+    }
+    private void reveal() { shade(); settled = true; cover.setAlpha(away ? 0 : 1); }
+    private boolean dark() {
+        Bitmap small = picture.getBitmap(16, 10);
+        if (small == null) return true;
+        for (int y = 0; y < 10; ++y) for (int x = 0; x < 16; ++x) if ((small.getPixel(x, y) & 0xffffff) != 0) return false;
+        return true;
+    }
+
     /** Compares the shared picture with a screenshot; shows the cover once they agree. */
     void check() {
         if (cover == null) return;
@@ -101,11 +119,11 @@ final class GreyCover {
             Boolean good = shared == null ? null : compare(plain, shared);
             if (good == null) {
                 if (++attempts < ATTEMPTS) picture.postDelayed(this::check, SETTLE);
-                else done.accept(false);
+                else if (!settled) done.accept(false);
                 return;
             }
             attempts = 0;
-            if (good) { shade(); settled = true; cover.setAlpha(1); }
+            if (good) { trusted = CaptureService.live; service.saveUndo(undo); reveal(); }
             done.accept(good);
         });
     }

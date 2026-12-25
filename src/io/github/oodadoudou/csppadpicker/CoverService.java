@@ -220,17 +220,18 @@ public class CoverService extends AccessibilityService {
     private void toggleGrey() {
         if (grey != null) endGrey();
         else if (CaptureService.live != null) showGrey();
-        else startActivity(new Intent(this, AskActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
+        else startActivity(new Intent(this, AskActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
     }
 
     void showGrey() {
         if (grey != null || CaptureService.live == null) return;
         grey = new GreyCover(this, windows, sheet, canvas(), good -> {
-            if (good) { greyIs(true); return; }
+            if (good) return;
             stopService(new Intent(this, CaptureService.class));
             endGrey();
             Toast.makeText(this, say("请选“单个应用”，再选 CLIP STUDIO PAINT", "Choose “A single app”, then CLIP STUDIO PAINT"), Toast.LENGTH_LONG).show();
         });
+        greyIs(true);
         grey.open();
     }
 
@@ -243,6 +244,14 @@ public class CoverService extends AccessibilityService {
 
     // A new window has its surface only after it was laid out.
     private void setApart(View window) { window.post(() -> { if (window.isAttachedToWindow()) Apart.set(window); }); }
+
+    // Night Light changes the shared picture, so its correction is kept once for on and once for off.
+    private String undoKey() { return "undo " + Settings.Secure.getInt(getContentResolver(), "night_display_activated", 0); }
+    float[] savedUndo() {
+        String[] part = store.getString(undoKey(), "").split(" ");
+        return part.length != 3 ? null : new float[] {Float.parseFloat(part[0]), Float.parseFloat(part[1]), Float.parseFloat(part[2])};
+    }
+    void saveUndo(float[] undo) { store.edit().putString(undoKey(), undo[0] + " " + undo[1] + " " + undo[2]).apply(); }
 
     private void greyIs(boolean on) { picker.setGrey(on); lit(barGrey, on); }
     void contentVisible(boolean on) { if (grey != null) grey.visible(on); }

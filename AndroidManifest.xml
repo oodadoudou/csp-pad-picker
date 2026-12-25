@@ -8,7 +8,7 @@
         <activity android:name=".SetupActivity" android:configChanges="orientation|screenSize" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
-        <activity android:name=".AskActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:taskAffinity=""/>
+        <activity android:name=".AskActivity" android:exported="false" android:theme="@style/Unseen" android:excludeFromRecents="true" android:taskAffinity=""/>
         <service android:name=".CaptureService" android:exported="false" android:foregroundServiceType="mediaProjection"/>
         <service android:name=".CoverService" android:exported="false" android:label="@string/app" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>

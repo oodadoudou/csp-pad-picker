@@ -8,6 +8,8 @@ import android.os.Bundle;
 public class AskActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0);
+        overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0);
         if (state == null) startActivityForResult(getSystemService(MediaProjectionManager.class).createScreenCaptureIntent(), 1);
     }
     @Override protected void onActivityResult(int request, int result, Intent data) {

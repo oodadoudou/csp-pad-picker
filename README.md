@@ -8,6 +8,11 @@
 </p>
 <p align="center">English | <a href="README.zh-CN.md">简体中文</a></p>
 
+<p align="center">
+  <img src="assets/readme/screenshots/picker-colour.webp" width="49%" alt="The picker over a canvas with strokes of four hues and of four lightnesses">
+  <img src="assets/readme/screenshots/picker-grey.webp" width="49%" alt="The same canvas in grey: the four hues look alike, the four lightnesses stay apart">
+</p>
+
 > [!IMPORTANT]
 > Unofficial and not supported by CELSYS. Only tested on a Wacom MovinkPad 14 with Android 15 and CLIP STUDIO PAINT 5.2.1.
 
@@ -16,7 +21,7 @@
 ### Features
 
 - **Colour picker** — a small window over the canvas that shows every colour of the same lightness, so hue can change while light and shade stay. It follows CSP's colour and sets it directly.
-- **Large view** — sliders for lightness, chroma and hue, and mixing between two colours.
+- **Large view** — sliders for lightness, saturation and hue, and mixing between two colours.
 - **Grey view** — one tap turns the canvas grey to check values, and back. The palettes keep their colours, the pen works as usual, and the picture itself never changes.
 - **English and Chinese** — follows the system language, or the one chosen for this app in the Android settings.
 
