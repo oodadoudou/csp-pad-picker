@@ -19,6 +19,7 @@ import java.util.function.Consumer;
 /** The windows above CSP: two small buttons or the picker, and the grey cover. */
 public class CoverService extends AccessibilityService {
     static CoverService live;
+    static Runnable onSwitch;  // the open app page follows the switch in the system settings
     private static final String CSP = "jp.co.celsys.clipstudiopaint", TAG = "CSPPadPicker";
     private static final int LOOK = 1000, NOT_FOCUSABLE = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, OUTSIDE = WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
 
@@ -69,6 +70,7 @@ public class CoverService extends AccessibilityService {
         sheet.setVisibility(View.GONE);
         windows.addView(sheet, params(1, 1, NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE));
         arrange();
+        if (onSwitch != null) onSwitch.run();
     }
 
     // ---- windows
@@ -304,6 +306,7 @@ public class CoverService extends AccessibilityService {
         unregisterReceiver(lock);
         live = null;
         stopService(new Intent(this, CaptureService.class));
+        if (onSwitch != null) onSwitch.run();
         return false;
     }
 }

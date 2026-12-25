@@ -29,10 +29,10 @@ It does not make brushes faster. For that, on Apple Silicon Macs, see [CSP Mac T
 
 ### Setup
 
-1. Install the app and open it.
+1. On the tablet, download the `.apk` file from the [releases page](https://github.com/oodadoudou/csp-pad-picker/releases/latest), install it and open it. If Android asks, allow your browser to install apps.
 2. Tap **Floating window**, find **CSP Picker** in the list and turn it on.
 3. Tap **Open CSP**, then the picker icon on the small window.
-4. Tap the phone icon in CSP's command bar. The picker connects by itself.
+4. Tap the phone icon in CSP's command bar. The picker connects by itself; no phone or second device is needed.
 
 If Android says the setting is restricted: open **Settings → Apps → CSP Picker**, tap **⋮** and choose **Allow restricted settings**, then repeat step 2.
 
@@ -53,6 +53,8 @@ Building needs a JDK (17 or newer) and the Android SDK with platform 35 and the 
 ```bash
 ./build.sh
 ```
+
+Without `KEYSTORE` and `KEY_PASS` the package is signed with your local debug key and cannot update an installed release.
 
 Android has no "always allow" for sharing the screen. On your own tablet, adb can grant it:
 

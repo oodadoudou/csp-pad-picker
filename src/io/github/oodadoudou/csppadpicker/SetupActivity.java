@@ -44,7 +44,7 @@ public class SetupActivity extends Activity {
         box.addView(rule, thin);
         link = text("", 16);
         link.setTextColor(0xffa8a8a8);
-        box.addView(line(R.drawable.phone, "CSP", link, null));
+        box.addView(line(R.drawable.link, "CSP", link, null));
         list.addView(box, -1, -2);
 
         Button open = new Button(this, null, 0);
@@ -77,9 +77,12 @@ public class SetupActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        on.set(CoverService.live != null);
-        link.setText(getSharedPreferences("settings", MODE_PRIVATE).contains("port") ? say("已配对", "Paired") : say("未配对", "Not paired"));
+        CoverService.onSwitch = () -> on.set(CoverService.live != null);
+        CoverService.onSwitch.run();
+        link.setText(getSharedPreferences("settings", MODE_PRIVATE).contains("port") ? say("已连接", "Connected") : say("未连接", "Not connected"));
     }
+
+    @Override protected void onPause() { super.onPause(); CoverService.onSwitch = null; }
 
     private View line(int picture, String words, View end, Runnable tap) {
         LinearLayout row = new LinearLayout(this);
