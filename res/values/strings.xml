@@ -1,0 +1,1 @@
+<resources><string name="app">CSP Picker</string><string name="about">Shows a colour picker and a grey view above CLIP STUDIO PAINT. Connects only to CSP on this device, not to the internet.</string><color name="back">#FF333333</color></resources>
