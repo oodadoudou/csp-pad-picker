@@ -48,7 +48,7 @@ final class Colour {
     /** Oklab lightness that gives luminance y for this a and b */
     private static double solve(double y, double start, double a, double b) {
         double l = start;
-        for (int n = 0; n < 8; ++n) {
+        for (int n = 0; n < 5; ++n) {
             double value = -y, slope = 1e-6;
             for (int i = 0; i < 3; ++i) {
                 double q = l + A[i] * a + B[i] * b, part = LUMA_CONE[i] * q * q;
@@ -76,7 +76,7 @@ final class Colour {
     static double maxChroma(double light, double hue) {
         if (light <= 0 || light >= 100) return 0;
         double low = 0, high = FULL, least = -0.0095 * luminance(light);
-        for (int i = 0; i < 18; ++i) {
+        for (int i = 0; i < 13; ++i) {
             double middle = (low + high) / 2;
             boolean fits = true;
             for (double v : linearOf(new Tone(light, middle, hue))) if (v < least || v > 1 + 1e-6) fits = false;

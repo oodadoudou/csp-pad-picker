@@ -9,8 +9,13 @@
 <p align="center">English | <a href="README.zh-CN.md">简体中文</a></p>
 
 <p align="center">
-  <img src="assets/readme/screenshots/picker-colour.webp" width="49%" alt="The picker over a canvas with strokes of four hues and of four lightnesses">
-  <img src="assets/readme/screenshots/picker-grey.webp" width="49%" alt="The same canvas in grey: the four hues look alike, the four lightnesses stay apart">
+  <img src="assets/readme/screenshots/picker.webp" width="240" alt="The picker with colours of one lightness, sliders and a palette">
+  <img src="assets/readme/screenshots/wheel.webp" width="240" alt="The picker with a colour wheel, HSV sliders and a palette">
+  <img src="assets/readme/screenshots/small.webp" width="180" alt="The small picker with the board and the lightness slider">
+</p>
+<p align="center">
+  <img src="assets/readme/screenshots/grey-off.webp" width="49%" alt="Strokes of four hues and of four lightnesses">
+  <img src="assets/readme/screenshots/grey-on.webp" width="49%" alt="The same strokes in grey: the four hues look alike, the four lightnesses stay apart">
 </p>
 
 > [!IMPORTANT]
@@ -21,7 +26,9 @@
 ### Features
 
 - **Colour picker** — a small window over the canvas that shows every colour of the same lightness, so hue can change while light and shade stay. It follows CSP's colour and sets it directly.
-- **Large view** — sliders for lightness, saturation and hue, and mixing between two colours.
+- **Large view** — sliders for lightness, saturation and hue, and mixing between two colours, evenly or like paint: blue and yellow then give green.
+- **Colour wheel** — a ring and triangle like CSP's own instead, with sliders in the large view: HSV, RGB, both or none.
+- **Palette and recent colours** — the large view keeps colours of your own and the last ones used.
 - **Grey view** — one tap turns the canvas grey to check values, and back. The palettes keep their colours, the pen works as usual, and the picture itself never changes.
 - **English and Chinese** — follows the system language, or the one chosen for this app in the Android settings.
 
@@ -54,6 +61,8 @@ Building needs a JDK (17 or newer) and the Android SDK with platform 35 and the 
 ./build.sh
 ```
 
+`tools/test.sh` checks the colour sums and the layout on the computer, without a tablet.
+
 Without `KEYSTORE` and `KEY_PASS` the package is signed with your local debug key and cannot update an installed release.
 
 Android has no "always allow" for sharing the screen. On your own tablet, adb can grant it:
@@ -70,4 +79,4 @@ adb shell appops set io.github.oodadoudou.csppadpicker PROJECT_MEDIA default
 adb shell settings delete global hidden_api_blacklist_exemptions
 ```
 
-The connection to CSP follows the protocol notes of [clipremote](https://github.com/chocolatkey/clipremote) (MIT).
+The connection to CSP follows the protocol notes of [clipremote](https://github.com/chocolatkey/clipremote) (MIT). Paint mixing follows [spectral.js](https://github.com/rvanwijnen/spectral.js) ([MIT](res/raw/spectral_js_license.txt)).

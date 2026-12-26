@@ -10,14 +10,14 @@ final class PlaneView extends View {
     interface Pick { void at(double chroma, double hue); }
     private static final int HUES = 240;
     private static final String PICTURE = """
-        uniform float2 size; uniform float y; uniform float start;
+        uniform float2 corner; uniform float side; uniform float y; uniform float start;
         const float3 A = float3(0.3963377774, -0.1055613458, -0.0894841775);
         const float3 B = float3(0.2158037573, -0.0638541728, -1.2914855480);
         const float3 R = float3(4.0767416621, -3.3077115913, 0.2309699292);
         const float3 G = float3(-1.2684380046, 2.6097574011, -0.3413193965);
         const float3 U = float3(-0.0041960863, -0.7034186147, 1.7076147010);
         half4 main(float2 p) {
-            float2 at = (float2(p.x / size.x, 1 - p.y / size.y) - 0.5) * 1.86 + float2(0.045, -0.115);
+            float2 at = (float2((p.x - corner.x) / side, 1 - (p.y - corner.y) / side) - 0.5) * 1.86 + float2(0.045, -0.115);
             float far = max(length(at), 1e-5);
             float2 ab = at / far * 0.33 * pow(far, 1 / 0.6);
             float3 luma = 0.2126 * R + 0.7152 * G + 0.0722 * U, s = A * ab.x + B * ab.y;
@@ -39,14 +39,23 @@ final class PlaneView extends View {
     private final Path outline = new Path();
     private final double[] most = new double[HUES];
     private double drawn = -1;
+    private float left, top, side;  // the largest square in the middle
 
     PlaneView(Context c) { super(c); }
 
     void show(Colour.Tone t) { tone = t; invalidate(); }
 
+    @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        side = Math.min(w, h);
+        left = (w - side) / 2;
+        top = (h - side) / 2;
+        shader.setFloatUniform("corner", left, top);
+        shader.setFloatUniform("side", side);
+    }
+
     private PointF point(double chroma, double hue) {
         Colour.Spot s = Colour.spotOf(chroma, hue);
-        return new PointF((float) s.x() * getWidth(), (1 - (float) s.y()) * getHeight());
+        return new PointF(left + (float) s.x() * side, top + (1 - (float) s.y()) * side);
     }
 
     private void prepare() {
@@ -59,7 +68,6 @@ final class PlaneView extends View {
         }
         outline.close();
         double y = Colour.luminance(tone.light());
-        shader.setFloatUniform("size", getWidth(), getHeight());
         shader.setFloatUniform("y", (float) y);
         shader.setFloatUniform("start", (float) Math.cbrt(y));
     }
@@ -83,20 +91,12 @@ final class PlaneView extends View {
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(tone.light() > 55 ? 0xb3000000 : 0xb3ffffff);
         c.drawCircle(grey.x, grey.y, dp(2), paint);
-        paint.setColor(Colour.toRgb(tone).pack());
-        c.drawCircle(at.x, at.y, dp(8), paint);
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(dp(4));
-        paint.setColor(0x99000000);
-        c.drawCircle(at.x, at.y, dp(8), paint);
-        paint.setStrokeWidth(dp(2));
-        paint.setColor(Color.WHITE);
-        c.drawCircle(at.x, at.y, dp(8), paint);
+        Look.mark(c, paint, at.x, at.y, Colour.toRgb(tone));
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (e.getActionMasked() != MotionEvent.ACTION_DOWN && e.getActionMasked() != MotionEvent.ACTION_MOVE) return true;
-        Colour.Tone t = Colour.toneAt(new Colour.Spot(e.getX() / getWidth(), 1 - e.getY() / getHeight()), tone.light());
+        Colour.Tone t = Colour.toneAt(new Colour.Spot((e.getX() - left) / side, 1 - (e.getY() - top) / side), tone.light());
         onPick.at(Math.min(t.chroma(), Colour.maxChroma(t.light(), t.hue())), t.hue());
         return true;
     }

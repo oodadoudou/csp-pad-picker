@@ -9,8 +9,13 @@
 <p align="center"><a href="README.md">English</a> | 简体中文</p>
 
 <p align="center">
-  <img src="assets/readme/screenshots/picker-colour.webp" width="49%" alt="画布上的取色器，旁边是四种色相和四种明度的笔触">
-  <img src="assets/readme/screenshots/picker-grey.webp" width="49%" alt="同一张画布的灰度：四种色相几乎一样，四种明度依然分明">
+  <img src="assets/readme/screenshots/picker.webp" width="240" alt="同一明度的颜色、滑条和色板">
+  <img src="assets/readme/screenshots/wheel.webp" width="240" alt="色环、HSV 滑条和色板">
+  <img src="assets/readme/screenshots/small.webp" width="180" alt="缩小后的取色器，只有色盘和明度滑条">
+</p>
+<p align="center">
+  <img src="assets/readme/screenshots/grey-off.webp" width="49%" alt="四种色相和四种明度的笔触">
+  <img src="assets/readme/screenshots/grey-on.webp" width="49%" alt="同样的笔触变成灰度：四种色相几乎一样，四种明度依然分明">
 </p>
 
 > [!IMPORTANT]
@@ -21,7 +26,9 @@
 ### 功能
 
 - **取色器**：悬浮在画布上的小窗，列出同一明度的所有颜色，换色相不影响明暗。与 CSP 的颜色双向同步。
-- **展开**：有明度、饱和度、色相滑条，还能混合两种颜色。
+- **展开**：有明度、饱和度、色相滑条，还能混合两种颜色，也可以切换成像颜料一样混合，比如蓝加黄得到绿。
+- **色环**：换成 CSP 那样的色环和三角，展开后可以选 HSV、RGB 滑条，都开或都关也行。
+- **色板和历史**：展开后可以存常用颜色，也能找回最近用过的。
 - **灰度**：点一下，画布变成黑白灰，方便看素描关系，再点一下变回彩色。面板保持彩色，画笔照常使用，不会改动画本身。
 - **中英双语**：跟随系统语言，也可以在安卓设置里单独指定。
 
@@ -54,6 +61,8 @@
 ./build.sh
 ```
 
+`tools/test.sh` 在电脑上检查颜色计算和窗口排列，不需要平板。
+
 不设置 `KEYSTORE` 和 `KEY_PASS` 时用本机的调试密钥签名，这样的包不能覆盖安装正式版。
 
 安卓的录屏权限没有“始终允许”。在自己的平板上可以用 adb 打开：
@@ -70,4 +79,4 @@ adb shell appops set io.github.oodadoudou.csppadpicker PROJECT_MEDIA default
 adb shell settings delete global hidden_api_blacklist_exemptions
 ```
 
-与 CSP 的连接参考了 [clipremote](https://github.com/chocolatkey/clipremote)（MIT）整理的协议。
+与 CSP 的连接参考了 [clipremote](https://github.com/chocolatkey/clipremote)（MIT）整理的协议。颜料混色参考了 [spectral.js](https://github.com/rvanwijnen/spectral.js)（[MIT](res/raw/spectral_js_license.txt)）。

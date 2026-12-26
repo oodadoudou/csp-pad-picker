@@ -8,6 +8,7 @@ import java.util.function.*;
 /** A slider whose track shows the colour each position gives. */
 final class TrackView extends View {
     private static final int SAMPLES = 128;
+    private static final float THICK = 10, GREY = 3.5f, KNOB_WIDE = 6, KNOB_HIGH = 18;  // the row around it takes the finger
     DoubleFunction<Colour.Rgb> colourAt;
     DoubleConsumer onPick;
     private final boolean showsGrey;  // adds the grey of the same lightness below
@@ -28,14 +29,14 @@ final class TrackView extends View {
     }
 
     @Override protected void onDraw(Canvas c) {
-        float inset = dp(4), top = dp(9), r = dp(2), half = dp(0.5);
+        float inset = dp(4), middle = getHeight() / 2f, top = middle - dp(THICK / 2), r = dp(2), half = dp(0.5);
         RectF box = new RectF(inset, top, getWidth() - inset, getHeight() - top);
         c.save();
         Path round = new Path();
         round.addRoundRect(box, r, r, Path.Direction.CW);
         c.clipPath(round);
         c.drawBitmap(colours, null, box, paint);
-        if (showsGrey) c.drawBitmap(greys, null, new RectF(box.left, box.bottom - dp(6), box.right, box.bottom), paint);
+        if (showsGrey) c.drawBitmap(greys, null, new RectF(box.left, box.bottom - dp(GREY), box.right, box.bottom), paint);
         c.restore();
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(dp(1));
@@ -43,7 +44,7 @@ final class TrackView extends View {
         c.drawRoundRect(box.left + half, box.top + half, box.right - half, box.bottom - half, r, r, paint);
         if (position < 0) return;
         float x = box.left + (float) position * box.width();
-        RectF knob = new RectF(x - dp(4), top - dp(4), x + dp(4), getHeight() - top + dp(4));
+        RectF knob = new RectF(x - dp(KNOB_WIDE / 2), middle - dp(KNOB_HIGH / 2), x + dp(KNOB_WIDE / 2), middle + dp(KNOB_HIGH / 2));
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(0xffededed);
         c.drawRoundRect(knob, r, r, paint);

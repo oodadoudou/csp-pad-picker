@@ -3,6 +3,7 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.*;
 import android.graphics.drawable.*;
+import android.view.View;
 import android.widget.ImageView;
 
 /** CSP's own greys, sizes and words. */
@@ -41,11 +42,24 @@ final class Look {
         v.setTooltipText(name);
         v.setContentDescription(name);
     }
-    static void lit(ImageView v, boolean on) {
+    static void lit(View v, boolean on) {
         StateListDrawable back = new StateListDrawable();
         back.addState(new int[] {android.R.attr.state_pressed}, plate(on ? LIT : PRESSED));
         back.addState(new int[] {}, plate(on ? LIT : Color.TRANSPARENT));
         v.setBackground(back);
+    }
+    /** Rings the colour in use. */
+    static void mark(Canvas c, Paint paint, float x, float y, Colour.Rgb inside) {
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(inside.pack());
+        c.drawCircle(x, y, dp(8), paint);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(dp(4));
+        paint.setColor(0x99000000);
+        c.drawCircle(x, y, dp(8), paint);
+        paint.setStrokeWidth(dp(2));
+        paint.setColor(Color.WHITE);
+        c.drawCircle(x, y, dp(8), paint);
     }
     private static Drawable plate(int colour) {
         GradientDrawable d = new GradientDrawable();

@@ -11,7 +11,7 @@ import android.os.*;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.*;
-import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.*;
 import android.widget.*;
 import java.util.*;
 import java.util.function.Consumer;
@@ -21,7 +21,7 @@ public class CoverService extends AccessibilityService {
     static CoverService live;
     static Runnable onSwitch;  // the open app page follows the switch in the system settings
     private static final String CSP = "jp.co.celsys.clipstudiopaint", TAG = "CSPPadPicker";
-    private static final int LOOK = 1000, NOT_FOCUSABLE = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, OUTSIDE = WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
+    private static final int LOOK = 1000, ASKS = 6, ASK_AGAIN = 500, NOT_FOCUSABLE = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, OUTSIDE = WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
 
     private WindowManager windows;
     private SharedPreferences store;
@@ -34,13 +34,13 @@ public class CoverService extends AccessibilityService {
     private FrameLayout sheet;  // holds the grey picture, below the other windows
     private GreyCover grey;
     private AreaView area;
-    private boolean inFront = true, looking;
+    private boolean inFront, frontKnown, looking, contentShows = true;
     private final ContentObserver night = new ContentObserver(new Handler(Looper.getMainLooper())) {
         @Override public void onChange(boolean self) { for (int wait : new int[] {500, 4000, 9000}) main.postDelayed(() -> { if (grey != null) grey.check(); }, wait); }
     };
 
     private final BroadcastReceiver lock = new BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) { arrange(); }
+        @Override public void onReceive(Context c, Intent i) { arrange(); showOrHideGrey(); askFront(ASKS); }
     };
 
     @Override protected void onServiceConnected() {
@@ -61,15 +61,22 @@ public class CoverService extends AccessibilityService {
         picker = new PickerView(this, link, store, () -> usePicker(false), this::toggleGrey, this::toggleArea, this::pickerResized);
         movable(bar, bar);
         movable(picker.title, picker);
-        picker.setOnTouchListener((v, e) -> { link.touched(); return e.getActionMasked() != MotionEvent.ACTION_OUTSIDE; });
+        picker.setOnTouchListener((v, e) -> {
+            link.touched();
+            boolean outside = e.getActionMasked() == MotionEvent.ACTION_OUTSIDE;
+            if (outside) picker.pressedOutside(); else resizing.onTouch(v, e);
+            return !outside;
+        });
         getContentResolver().registerContentObserver(Settings.Secure.getUriFor("night_display_activated"), false, night);
         IntentFilter locking = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        locking.addAction(Intent.ACTION_SCREEN_ON);
         locking.addAction(Intent.ACTION_USER_PRESENT);
-        registerReceiver(lock, locking, RECEIVER_NOT_EXPORTED);
+        // Unlocking is announced by the system's own interface app, which counts as another app. Only the system may send these three.
+        registerReceiver(lock, locking, RECEIVER_EXPORTED);
         sheet = new FrameLayout(this);
         sheet.setVisibility(View.GONE);
         windows.addView(sheet, params(1, 1, NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE));
-        arrange();
+        askFront(ASKS);
         if (onSwitch != null) onSwitch.run();
     }
 
@@ -86,10 +93,11 @@ public class CoverService extends AccessibilityService {
 
     private Rect screen() { return windows.getMaximumWindowMetrics().getBounds(); }
 
+    private boolean locked() { return getSystemService(KeyguardManager.class).isKeyguardLocked() || !getSystemService(PowerManager.class).isInteractive(); }
+
     // Puts the wanted window up, always above the cover.
     private void arrange() {
-        boolean locked = getSystemService(KeyguardManager.class).isKeyguardLocked() || !getSystemService(PowerManager.class).isInteractive();
-        View next = !inFront || locked ? null : store.getBoolean("picker", false) ? picker : bar;
+        View next = !inFront || locked() ? null : store.getBoolean("picker", false) ? picker : bar;
         if (shown != null) windows.removeViewImmediate(shown);
         shown = next;
         if (next == picker) link.start(); else link.stop();
@@ -103,12 +111,57 @@ public class CoverService extends AccessibilityService {
 
     // The place is kept as the top right corner, so the window grows to the left, away from the palettes.
     private void place(View window, WindowManager.LayoutParams at) {
-        window.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        int w, h;
+        if (window == picker) {
+            Rect all = screen();
+            Shape.Size s = picker.fit(new Shape.Size(all.width() / dp(1), all.height() / dp(1)));
+            at.width = w = px(s.w()); at.height = h = px(s.h());
+        } else {
+            window.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+            w = window.getMeasuredWidth(); h = window.getMeasuredHeight();
+        }
         Rect canvas = canvas();
-        at.x = store.getInt("right", canvas.right - px(16)) - window.getMeasuredWidth();
+        at.x = store.getInt("right", canvas.right - px(16)) - w;
         at.y = store.getInt("top", canvas.top + px(16));
-        keepInside(at, window.getMeasuredWidth(), window.getMeasuredHeight());
+        keepInside(at, w, h);
     }
+
+    @Override public void onConfigurationChanged(android.content.res.Configuration now) {
+        super.onConfigurationChanged(now);
+        if (picker != null) pickerResized();
+    }
+
+    // The edge held follows the finger, the opposite one stays.
+    private final View.OnTouchListener resizing = new View.OnTouchListener() {
+        private int edges;
+        private float x, y;
+        private Rect from;
+        @Override public boolean onTouch(View v, MotionEvent e) {
+            WindowManager.LayoutParams at = (WindowManager.LayoutParams) picker.getLayoutParams();
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN -> { edges = picker.edges(e); x = e.getRawX(); y = e.getRawY(); from = new Rect(at.x, at.y, at.x + at.width, at.y + at.height); }
+                case MotionEvent.ACTION_MOVE -> { if (edges != 0) pull(at, Math.round(e.getRawX() - x), Math.round(e.getRawY() - y)); }
+                case MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (edges != 0) { picker.keepSize(); store.edit().putInt("right", at.x + at.width).putInt("top", at.y).apply(); }
+                    edges = 0;
+                }
+                default -> { }
+            }
+            return true;
+        }
+        private void pull(WindowManager.LayoutParams at, int right, int down) {
+            Rect all = screen();
+            int w = px(picker.leastWidth()), left = from.left, end = from.right, bottom = from.bottom;
+            if ((edges & Shape.LEFT) != 0) left = Math.max(0, Math.min(left + right, end - w));
+            if ((edges & Shape.RIGHT) != 0) end = Math.min(all.width(), Math.max(end + right, left + w));
+            if ((edges & Shape.BOTTOM) != 0) bottom = Math.min(all.height(), bottom + down);
+            bottom = Math.max(bottom, from.top + px(picker.leastHeight((end - left) / dp(1))));
+            if (left == at.x && end - left == at.width && bottom - from.top == at.height) return;
+            at.x = left; at.width = end - left; at.height = bottom - from.top;
+            picker.resize(new Shape.Size(at.width / dp(1), at.height / dp(1)));
+            windows.updateViewLayout(picker, at);
+        }
+    };
 
     private void pickerResized() {
         if (shown != picker) return;
@@ -234,7 +287,9 @@ public class CoverService extends AccessibilityService {
             Toast.makeText(this, say("请选“单个应用”，再选 CLIP STUDIO PAINT", "Choose “A single app”, then CLIP STUDIO PAINT"), Toast.LENGTH_LONG).show();
         });
         greyIs(true);
+        contentShows = true;
         grey.open();
+        showOrHideGrey();
     }
 
     /** Whole-screen sharing would show the cover inside itself, so our windows are left out of what is shared. */
@@ -256,7 +311,9 @@ public class CoverService extends AccessibilityService {
     void saveUndo(float[] undo) { store.edit().putString(undoKey(), undo[0] + " " + undo[1] + " " + undo[2]).apply(); }
 
     private void greyIs(boolean on) { picker.setGrey(on); lit(barGrey, on); }
-    void contentVisible(boolean on) { if (grey != null) grey.visible(on); }
+    void contentVisible(boolean on) { contentShows = on; showOrHideGrey(); }
+    // The shared picture of a locked pad is black and would hide the keys for the password.
+    private void showOrHideGrey() { if (grey != null) grey.visible(inFront && contentShows && !locked()); }
     void endGrey() {
         if (area != null) toggleArea();
         if (grey != null) { grey.close(); grey = null; }
@@ -282,13 +339,30 @@ public class CoverService extends AccessibilityService {
         CharSequence from = event.getPackageName(), page = event.getClassName();
         if (from == null || page == null || page.toString().equals(AskActivity.class.getName()) || getSystemService(KeyguardManager.class).isKeyguardLocked()) return;
         boolean now = from.toString().startsWith(CSP);
-        if (!now && !isPage(from.toString(), page.toString())) return;
+        if (now || isPage(from.toString(), page.toString())) front(from, now);
+    }
+    private void front(CharSequence from, boolean now) {
+        frontKnown = true;
         if (now == inFront) return;
         Log.i(TAG, "in front: " + from);
         inFront = now;
         if (!now && area != null) toggleArea();
-        if (grey != null) grey.visible(now);
+        showOrHideGrey();
         arrange();
+    }
+    // The system may start this service at any time and only tells about later changes, so the first answer is asked for.
+    // An app that is busy answers late, so the wait is not on the main thread.
+    private void askFront(int asks) {
+        if (frontKnown || asks == 0 || locked()) return;
+        new Thread(() -> {
+            AccessibilityNodeInfo top = getRootInActiveWindow();
+            CharSequence from = top == null ? null : top.getPackageName();
+            main.post(() -> {
+                if (live != this || frontKnown || locked()) return;
+                if (from != null) front(from, from.toString().startsWith(CSP));
+                else main.postDelayed(() -> { if (live == this) askFront(asks - 1); }, ASK_AGAIN);
+            });
+        }, "front").start();
     }
     private boolean isPage(String from, String page) {
         try { return getPackageManager().getActivityInfo(new ComponentName(from, page), 0) != null; }

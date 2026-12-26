@@ -22,7 +22,7 @@ final class GreyCover {
             float g = y <= 0.0031308 ? y * 12.92 : 1.055 * pow(y, 1.0 / 2.4) - 0.055;
             return half4(half3(half(g)), 1);
         }""";
-    private static final int SETTLE = 350, ATTEMPTS = 8, STEP = 12, NEAR = 10;
+    private static final int SETTLE = 350, WATCH = 300, ATTEMPTS = 8, STEP = 12, NEAR = 10;
     private static final float HIDDEN = 0.004f;  // drawn but not seen
 
     private final CoverService service;
@@ -34,7 +34,7 @@ final class GreyCover {
     private TextureView picture;
     private int attempts;
     private Surface surface;
-    private boolean settled, begun, away;
+    private boolean settled, begun, away, watching;
     private static CaptureService trusted;  // this sharing was found to be right before
     private boolean apart;  // our own windows are kept out of the shared picture
     private float[] undo = {1, 1, 1};
@@ -58,7 +58,7 @@ final class GreyCover {
             }
             public void onSurfaceTextureSizeChanged(SurfaceTexture t, int w, int h) {}
             public boolean onSurfaceTextureDestroyed(SurfaceTexture t) { if (CaptureService.live != null) CaptureService.live.pause(); surface.release(); surface = null; return true; }
-            public void onSurfaceTextureUpdated(SurfaceTexture t) { begin(); count(t); }
+            public void onSurfaceTextureUpdated(SurfaceTexture t) { begin(); watch(); count(t); }
         });
         cover.addView(picture, place());
         cover.setAlpha(HIDDEN);
@@ -70,10 +70,25 @@ final class GreyCover {
     void move(Rect to) { canvas = to; picture.setLayoutParams(place()); windows.updateViewLayout(cover, window()); }
     // Clear instead of gone: a window that goes away loses its mark from Apart.
     void visible(boolean on) {
+        if (away == !on) return;
         away = !on;
-        cover.setAlpha(!on ? 0 : settled ? 1 : HIDDEN);
+        hide();
         if (CaptureService.live == null || surface == null) return;
-        if (on) share(); else CaptureService.live.pause();
+        if (!on) { CaptureService.live.pause(); return; }
+        share();
+        picture.postDelayed(this::begin, SETTLE);
+    }
+    // Until a new picture has proved right.
+    private void hide() { settled = begun = false; attempts = 0; cover.setAlpha(away ? 0 : HIDDEN); }
+
+    // Android shares black instead of a password or a protected page. Black must never lie on the screen.
+    private void watch() {
+        if (watching) return;
+        watching = true;
+        picture.postDelayed(() -> {
+            watching = false;
+            if (cover != null && settled && dark()) { Log.i("CSPPadPicker", "black picture, cover hidden"); hide(); }
+        }, WATCH);
     }
     private void share() { CaptureService.live.sendTo(surface, all.width(), all.height(), service.getResources().getDisplayMetrics().densityDpi); }
     void close() { cover.setVisibility(View.GONE); cover.removeAllViews(); cover = null; }
@@ -96,7 +111,7 @@ final class GreyCover {
 
     // With the first picture: shown at once if the correction is known, and compared in any case.
     private void begin() {
-        if (begun || cover == null) return;
+        if (begun || away || cover == null) return;
         begun = true;
         float[] saved = service.savedUndo();
         if (saved != null && (apart || trusted != null && trusted == CaptureService.live) && !dark()) { undo = saved; reveal(); }
@@ -112,13 +127,14 @@ final class GreyCover {
 
     /** Compares the shared picture with a screenshot; shows the cover once they agree. */
     void check() {
-        if (cover == null) return;
+        if (cover == null || away) return;
         service.screenshot(plain -> {
-            if (cover == null) return;
+            if (cover == null || away) return;
             Bitmap shared = plain == null ? null : picture.getBitmap(plain.getWidth(), plain.getHeight());
             Boolean good = shared == null ? null : compare(plain, shared);
             if (good == null) {
                 if (++attempts < ATTEMPTS) picture.postDelayed(this::check, SETTLE);
+                else if (apart || trusted != null && trusted == CaptureService.live) begun = settled;  // protected or not there yet: the next picture tries again
                 else if (!settled) done.accept(false);
                 return;
             }
